@@ -1,0 +1,37 @@
+services:
+  app:
+    image: ghcr.io/${GITHUB_REPOSITORY:-yourname/docchat}:${IMAGE_TAG:-latest}
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  nginx:
+    image: nginx:alpine
+    container_name: docchat-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - docchat-net
+    restart: always
+
+  mlflow:
+    ports: !reset []
+
+volumes:
+  certbot_certs:

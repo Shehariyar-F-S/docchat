@@ -1,0 +1,36 @@
+services:
+  test:
+    build:
+      context: .
+      target: test
+    container_name: docchat-test
+    environment:
+      - APP_ENV=test
+      - CHROMA_HOST=chromadb-test
+      - CHROMA_PORT=8000
+      - OLLAMA_HOST=http://ollama-test:11434
+      - MLFLOW_TRACKING_URI=http://localhost:5000
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+    command: pytest tests/ -v --tb=short --no-header
+    depends_on:
+      chromadb-test:
+        condition: service_healthy
+    networks:
+      - test-net
+
+  chromadb-test:
+    image: chromadb/chroma:0.5.0
+    environment:
+      - ANONYMIZED_TELEMETRY=false
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - test-net
+
+networks:
+  test-net:
+    driver: bridge
